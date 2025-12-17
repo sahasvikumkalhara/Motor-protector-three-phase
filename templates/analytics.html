@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three Phase Motor Protector - Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --shadow: rgba(0, 0, 0, 0.5);
+            --gradient-start: #667eea;
+            --gradient-end: #764ba2;
+            --phase-r: #ef4444;
+            --phase-y: #eab308;
+            --phase-b: #3b82f6;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo-icon {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .logo-text h1 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .nav-menu {
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 18px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            width: 24px;
+        }
+
+        .theme-toggle {
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--gradient-start);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: var(--border-color);
+            border-radius: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: white;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+        }
+
+        .toggle-switch.active::before {
+            left: 26px;
+        }
+
+        .main-content {
+            margin-left: 280px;
+            padding: 30px;
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: var(--bg-card);
+            padding: 20px 25px;
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .page-title h2 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .time-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .time-btn {
+            padding: 10px 20px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .time-btn:hover, .time-btn.active {
+            border-color: var(--gradient-start);
+            background: var(--bg-card);
+        }
+
+        .chart-grid {
+            display: grid;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 10px 30px var(--shadow);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chart-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .chart-title i {
+            color: var(--gradient-start);
+            font-size: 24px;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chart-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .chart-btn:hover {
+            border-color: var(--gradient-start);
+            background: var(--bg-card);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .mini-stat {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .mini-stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .mini-stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .mini-stat-unit {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-left: 4px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            z-index: 999;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">
+            <div class="logo-icon">
+                <i class="fas fa-bolt"></i>
+            </div>
+            <div class="logo-text">
+                <h1>MotorGuard Pro</h1>
+                <p>Industrial Protection</p>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="/" class="nav-item">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="/analytics" class="nav-item active">
+                <i class="fas fa-chart-line"></i>
+                <span>Analytics</span>
+            </a>
+            <a href="/" class="nav-item">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-download"></i>
+                <span>Export Data</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-bell"></i>
+                <span>Notifications</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-history"></i>
+                <span>History</span>
+            </a>
+        </nav>
+
+        <div class="theme-toggle" onclick="toggleTheme()">
+            <span>Theme</span>
+            <div class="toggle-switch" id="themeToggle"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="page-title">
+                <i class="fas fa-chart-line" style="color: var(--gradient-start);"></i>
+                <h2>Real-Time Analytics</h2>
+            </div>
+            <div class="time-controls">
+                <button class="time-btn active" onclick="setTimeRange('1m')">1 Min</button>
+                <button class="time-btn" onclick="setTimeRange('5m')">5 Min</button>
+                <button class="time-btn" onclick="setTimeRange('15m')">15 Min</button>
+                <button class="time-btn" onclick="setTimeRange('1h')">1 Hour</button>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="stats-row">
+            <div class="mini-stat">
+                <div class="mini-stat-label">Peak Voltage</div>
+                <div class="mini-stat-value" id="peakVoltage">0<span class="mini-stat-unit">V</span></div>
+            </div>
+            <div class="mini-stat">
+                <div class="mini-stat-label">Peak Current</div>
+                <div class="mini-stat-value" id="peakCurrent">0<span class="mini-stat-unit">A</span></div>
+            </div>
+            <div class="mini-stat">
+                <div class="mini-stat-label">Peak Power</div>
+                <div class="mini-stat-value" id="peakPower">0<span class="mini-stat-unit">W</span></div>
+            </div>
+            <div class="mini-stat">
+                <div class="mini-stat-label">Avg Load</div>
+                <div class="mini-stat-value" id="avgLoad">0<span class="mini-stat-unit">%</span></div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-grid">
+            <!-- Voltage Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-plug"></i>
+                        Voltage Monitoring
+                    </div>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="downloadChart('voltageChart')" title="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="chart-btn" onclick="toggleFullscreen('voltageCard')" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="voltageChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Current Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-bolt"></i>
+                        Current Monitoring
+                    </div>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="downloadChart('currentChart')" title="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="chart-btn" onclick="toggleFullscreen('currentCard')" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="currentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Power Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-gauge-high"></i>
+                        Power Consumption
+                    </div>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="downloadChart('powerChart')" title="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="chart-btn" onclick="toggleFullscreen('powerCard')" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="powerChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Combined Phase Comparison -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-wave-square"></i>
+                        Phase Balance Analysis
+                    </div>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="downloadChart('phaseChart')" title="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="chart-btn" onclick="toggleFullscreen('phaseCard')" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="phaseChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Mobile Menu Button -->
+    <button class="mobile-menu-btn" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <script>
+        // Theme Management
+        function toggleTheme() {
+            const body = document.body;
+            const toggle = document.getElementById('themeToggle');
+            const currentTheme = body.getAttribute('data-theme');
+            
+            if (currentTheme === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                toggle.classList.add('active');
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                toggle.classList.remove('active');
+                localStorage.setItem('theme', 'dark');
+            }
+            
+            // Update charts with new theme
+            updateChartTheme();
+        }
+
+        // Load saved theme
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.body.setAttribute('data-theme', savedTheme);
+            if (savedTheme === 'light') {
+                document.getElementById('themeToggle').classList.add('active');
+            }
+        });
+
+        // Sidebar Toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Chart Configuration
+        const getChartColors = () => {
+            const isDark = document.body.getAttribute('data-theme') === 'dark';
+            return {
+                text: isDark ? '#f1f5f9' : '#0f172a',
+                grid: isDark ? '#334155' : '#e2e8f0',
+                phaseR: '#ef4444',
+                phaseY: '#eab308',
+                phaseB: '#3b82f6'
+            };
+        };
+
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        color: getChartColors().text,
+                        font: {
+                            family: 'Inter',
+                            size: 12,
+                            weight: '600'
+                        },
+                        padding: 15,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    borderColor: '#667eea',
+                    borderWidth: 1,
+                    padding: 12,
+                    displayColors: true,
+                    font: {
+                        family: 'Inter'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        color: getChartColors().grid,
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: getChartColors().text,
+                        font: {
+                            family: 'Inter',
+                            size: 11
+                        }
+                    }
+                },
+                y: {
+                    grid: {
+                        color: getChartColors().grid,
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: getChartColors().text,
+                        font: {
+                            family: 'Inter',
+                            size: 11
+                        }
+                    }
+                }
+            },
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            }
+        };
+
+        // Initialize Charts
+        let voltageChart, currentChart, powerChart, phaseChart;
+
+        function initCharts() {
+            const colors = getChartColors();
+
+            // Voltage Chart
+            const voltageCtx = document.getElementById('voltageChart').getContext('2d');
+            voltageChart = new Chart(voltageCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Phase R',
+                            data: [],
+                            borderColor: colors.phaseR,
+                            backgroundColor: `${colors.phaseR}20`,
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Phase Y',
+                            data: [],
+                            borderColor: colors.phaseY,
+                            backgroundColor: `${colors.phaseY}20`,
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Phase B',
+                            data: [],
+                            borderColor: colors.phaseB,
+                            backgroundColor: `${colors.phaseB}20`,
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: {
+                        ...commonOptions.scales,
+                        y: {
+                            ...commonOptions.scales.y,
+                            title: {
+                                display: true,
+                                text: 'Voltage (V)',
+                                color: colors.text,
+                                font: {
+                                    family: 'Inter',
+                                    size: 12,
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Current Chart
+            const currentCtx = document.getElementById('currentChart').getContext('2d');
+            currentChart = new Chart(currentCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Phase R',
+                            data: [],
+                            borderColor: colors.phaseR,
+                            backgroundColor: `${colors.phaseR}20`,
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Phase Y',
+                            data: [],
+                            borderColor: colors.phaseY,
+                            backgroundColor: `${colors.phaseY}20`,
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Phase B',
+                            data: [],
+                            borderColor: colors.phaseB,
+                            backgroundColor: `${colors.phaseB}20`,
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: {
+                        ...commonOptions.scales,
+                        y: {
+                            ...commonOptions.scales.y,
+                            title: {
+                                display: true,
+                                text: 'Current (A)',
+                                color: colors.text,
+                                font: {
+                                    family: 'Inter',
+                                    size: 12,
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Power Chart
+            const powerCtx = document.getElementById('powerChart').getContext('2d');
+            powerChart = new Chart(powerCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Phase R',
+                            data: [],
+                            backgroundColor: colors.phaseR,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Phase Y',
+                            data: [],
+                            backgroundColor: colors.phaseY,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Phase B',
+                            data: [],
+                            backgroundColor: colors.phaseB,
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: {
+                        ...commonOptions.scales,
+                        y: {
+                            ...commonOptions.scales.y,
+                            title: {
+                                display: true,
+                                text: 'Power (W)',
+                                color: colors.text,
+                                font: {
+                                    family: 'Inter',
+                                    size: 12,
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Phase Balance Chart
+            const phaseCtx = document.getElementById('phaseChart').getContext('2d');
+            phaseChart = new Chart(phaseCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Voltage', 'Current', 'Power', 'Frequency', 'Power Factor'],
+                    datasets: [
+                        {
+                            label: 'Phase R',
+                            data: [0, 0, 0, 0, 0],
+                            borderColor: colors.phaseR,
+                            backgroundColor: `${colors.phaseR}30`,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Phase Y',
+                            data: [0, 0, 0, 0, 0],
+                            borderColor: colors.phaseY,
+                            backgroundColor: `${colors.phaseY}30`,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Phase B',
+                            data: [0, 0, 0, 0, 0],
+                            borderColor: colors.phaseB,
+                            backgroundColor: `${colors.phaseB}30`,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: colors.text,
+                                font: {
+                                    family: 'Inter',
+                                    size: 12,
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: colors.grid
+                            },
+                            grid: {
+                                color: colors.grid
+                            },
+                            pointLabels: {
+                                color: colors.text,
+                                font: {
+                                    family: 'Inter',
+                                    size: 11,
+                                    weight: '600'
+                                }
+                            },
+                            ticks: {
+                                color: colors.text,
+                                backdropColor: 'transparent'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            fetch('/api/historical')
+                .then(response => response.json())
+                .then(data => {
+                    const timestamps = data.timestamps.map(t => {
+                        const date = new Date(t);
+                        return date.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+                    });
+
+                    // Update Voltage Chart
+                    voltageChart.data.labels = timestamps;
+                    voltageChart.data.datasets[0].data = data.phase1.voltage;
+                    voltageChart.data.datasets[1].data = data.phase2.voltage;
+                    voltageChart.data.datasets[2].data = data.phase3.voltage;
+                    voltageChart.update('none');
+
+                    // Update Current Chart
+                    currentChart.data.labels = timestamps;
+                    currentChart.data.datasets[0].data = data.phase1.current;
+                    currentChart.data.datasets[1].data = data.phase2.current;
+                    currentChart.data.datasets[2].data = data.phase3.current;
+                    currentChart.update('none');
+
+                    // Update Power Chart
+                    powerChart.data.labels = timestamps;
+                    powerChart.data.datasets[0].data = data.phase1.power;
+                    powerChart.data.datasets[1].data = data.phase2.power;
+                    powerChart.data.datasets[2].data = data.phase3.power;
+                    powerChart.update('none');
+
+                    // Update Stats
+                    updateStats(data);
+                })
+                .catch(error => console.error('Error updating charts:', error));
+        }
+
+        function updateStats(data) {
+            const allVoltages = [...data.phase1.voltage, ...data.phase2.voltage, ...data.phase3.voltage];
+            const allCurrents = [...data.phase1.current, ...data.phase2.current, ...data.phase3.current];
+            const allPowers = [...data.phase1.power, ...data.phase2.power, ...data.phase3.power];
+
+            document.getElementById('peakVoltage').innerHTML = Math.max(...allVoltages).toFixed(1) + '<span class="mini-stat-unit">V</span>';
+            document.getElementById('peakCurrent').innerHTML = Math.max(...allCurrents).toFixed(2) + '<span class="mini-stat-unit">A</span>';
+            document.getElementById('peakPower').innerHTML = Math.max(...allPowers).toFixed(1) + '<span class="mini-stat-unit">W</span>';
+            
+            // Calculate average load (assuming max load is 10kW)
+            const avgPower = allPowers.reduce((a, b) => a + b, 0) / allPowers.length;
+            const loadPercentage = (avgPower / 10000 * 100).toFixed(1);
+            document.getElementById('avgLoad').innerHTML = loadPercentage + '<span class="mini-stat-unit">%</span>';
+
+            // Update Phase Balance Chart (normalize values for radar chart)
+            if (data.phase1.voltage.length > 0) {
+                const latestIndex = data.phase1.voltage.length - 1;
+                phaseChart.data.datasets[0].data = [
+                    data.phase1.voltage[latestIndex] / 2.4,
+                    data.phase1.current[latestIndex] * 10,
+                    data.phase1.power[latestIndex] / 10,
+                    50, // Frequency placeholder
+                    85  // Power factor placeholder
+                ];
+                phaseChart.data.datasets[1].data = [
+                    data.phase2.voltage[latestIndex] / 2.4,
+                    data.phase2.current[latestIndex] * 10,
+                    data.phase2.power[latestIndex] / 10,
+                    50,
+                    85
+                ];
+                phaseChart.data.datasets[2].data = [
+                    data.phase3.voltage[latestIndex] / 2.4,
+                    data.phase3.current[latestIndex] * 10,
+                    data.phase3.power[latestIndex] / 10,
+                    50,
+                    85
+                ];
+                phaseChart.update('none');
+            }
+        }
+
+        function updateChartTheme() {
+            const colors = getChartColors();
+            
+            // Update all charts with new theme colors
+            [voltageChart, currentChart, powerChart, phaseChart].forEach(chart => {
+                if (chart) {
+                    // Update grid colors
+                    if (chart.options.scales.x) {
+                        chart.options.scales.x.grid.color = colors.grid;
+                        chart.options.scales.x.ticks.color = colors.text;
+                    }
+                    if (chart.options.scales.y) {
+                        chart.options.scales.y.grid.color = colors.grid;
+                        chart.options.scales.y.ticks.color = colors.text;
+                        if (chart.options.scales.y.title) {
+                            chart.options.scales.y.title.color = colors.text;
+                        }
+                    }
+                    if (chart.options.scales.r) {
+                        chart.options.scales.r.angleLines.color = colors.grid;
+                        chart.options.scales.r.grid.color = colors.grid;
+                        chart.options.scales.r.pointLabels.color = colors.text;
+                        chart.options.scales.r.ticks.color = colors.text;
+                    }
+                    
+                    // Update legend colors
+                    chart.options.plugins.legend.labels.color = colors.text;
+                    
+                    chart.update();
+                }
+            });
+        }
+
+        function downloadChart(chartId) {
+            const chart = {
+                'voltageChart': voltageChart,
+                'currentChart': currentChart,
+                'powerChart': powerChart,
+                'phaseChart': phaseChart
+            }[chartId];
+
+            if (chart) {
+                const url = chart.toBase64Image();
+                const link = document.createElement('a');
+                link.download = `${chartId}_${Date.now()}.png`;
+                link.href = url;
+                link.click();
+            }
+        }
+
+        function toggleFullscreen(cardId) {
+            // Simple fullscreen simulation
+            const card = document.getElementById(cardId);
+            if (card) {
+                card.classList.toggle('fullscreen');
+            }
+        }
+
+        function setTimeRange(range) {
+            // Remove active class from all buttons
+            document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+            
+            // Update charts based on time range
+            console.log('Time range set to:', range);
+            // Here you would filter the data based on the selected time range
+        }
+
+        // Initialize charts when page loads
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            updateCharts();
+            
+            // Update charts every 2 seconds
+            setInterval(updateCharts, 2000);
+        });
+    </script>
+</body>
+</html>
